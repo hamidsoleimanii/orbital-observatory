@@ -22,3 +22,7 @@ This project explores interactive visualization, user experience, and web-based 
 ## Technologies
 
 See the source files and project configuration for the technologies and libraries used.
+
+## Preview
+
+![Orbital Observatory](orbital-preview.jpg)
