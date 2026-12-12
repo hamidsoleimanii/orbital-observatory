@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#04060f" />
+  <meta name="description" content="Orbital Observatory: a live, real-date solar system with elliptical orbits, true-scale mode, moons, comets and a generative soundscape. English and Dari." />
+  <title>Orbital Observatory — Live Solar System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="sky" role="img" aria-label="Interactive solar system. Drag to pan, scroll to zoom, click a body to select it."></canvas>
+
+  <!-- Entry screen (also unlocks audio, which browsers only allow after a click) -->
+  <div id="splash" class="splash">
+    <button class="btn small lang-splash" id="langSplash" title="Language / زبان">دری</button>
+    <div class="splash-card">
+      <div class="brand-mark big"><span></span><span></span><span></span></div>
+      <div class="kicker" data-i="splash_kicker">ORBITAL / OBSERVATORY</div>
+      <h1 data-ih="splash_h1">The sky, <em>right now.</em></h1>
+      <p data-i="splash_p">Every planet sits where it really is today, on real elliptical orbits. Travel from 1800 to 2062, fly to any world, switch to true scale, and listen to the system as it turns.</p>
+      <div class="splash-actions">
+        <button class="btn primary" id="enterSound"><span aria-hidden="true">♪</span> <span data-i="enterSound">Enter with sound</span></button>
+        <button class="btn" id="enterSilent" data-i="enterSilent">Enter silently</button>
+      </div>
+      <div class="splash-note" data-i="splash_note">Headphones recommended · every sound is generated live</div>
+    </div>
+  </div>
+
+  <header class="hud topbar">
+    <a class="brand" href="#" aria-label="Orbital Observatory">
+      <span class="brand-mark"><span></span><span></span><span></span></span>
+      <span class="brand-text" data-ih="brand">ORBITAL<span class="dim"> / OBSERVATORY</span></span>
+    </a>
+    <div class="datebox" aria-live="off">
+      <span class="live-dot" id="liveDot"></span>
+      <button class="icon-btn" id="stepBack" data-i-title="ti_prev" title="Back 1 day" aria-label="Back one day">‹</button>
+      <div class="date-main">
+        <div id="dateText" class="date-text">—</div>
+        <div id="dateSub" class="date-sub">UTC · MODEL</div>
+      </div>
+      <button class="icon-btn" id="stepFwd" data-i-title="ti_next" title="Forward 1 day" aria-label="Forward one day">›</button>
+      <input type="date" id="dateInput" min="1800-01-01" max="2062-12-31" data-i-title="ti_date" aria-label="Jump to date" />
+      <button class="btn small" id="nowBtn" data-i="now" data-i-title="ti_now" title="Jump to now (N)">Now</button>
+    </div>
+    <div class="top-actions">
+      <select id="momentSelect" aria-label="Notable moments in time"><option value="">Moments in time…</option></select>
+      <button class="icon-btn" id="tourBtn" data-i-title="ti_tour" title="Guided tour" aria-pressed="false">▶</button>
+      <button class="icon-btn" id="shotBtn" data-i-title="ti_shot" title="Save snapshot" aria-label="Save snapshot">◉</button>
+      <button class="icon-btn" id="shareBtn" data-i-title="ti_share" title="Copy link to this view" aria-label="Copy link">⤴</button>
+      <input type="range" id="volRange" class="vol" min="0" max="1" step="0.01" value="0.55" aria-label="Volume" data-i-title="ti_vol" title="Volume" />
+      <button class="icon-btn" id="soundBtn" data-i-title="ti_sound" title="Sound (M)" aria-pressed="false" aria-label="Toggle sound">♪</button>
+      <button class="icon-btn" id="helpBtn" data-i-title="ti_help" title="Help &amp; shortcuts (?)" aria-label="Help">?</button>
+      <button class="btn small lang-btn" id="langBtn" data-i-title="ti_lang" title="Language / زبان">دری</button>
+    </div>
+  </header>
+
+  <nav class="hud bodylist" id="bodyList" aria-label="Bodies"></nav>
+
+  <aside class="hud info" id="info" aria-live="polite">
+    <div class="info-head">
+      <div class="orb-wrap"><canvas id="infoOrb" width="120" height="120" aria-hidden="true"></canvas></div>
+      <div class="info-title">
+        <div class="kicker" id="iIndex">PLANET 03 / 08</div>
+        <h2 id="iName">Earth</h2>
+        <div class="type" id="iType">TERRESTRIAL PLANET</div>
+      </div>
+      <button class="icon-btn close" id="infoClose" aria-label="Collapse panel" data-i-title="ti_closeInfo" title="Collapse panel">×</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" class="tab active" data-tab="overview" aria-selected="true" data-i="tab_overview">Overview</button>
+      <button role="tab" class="tab" data-tab="live" aria-selected="false" data-i="tab_live">Live</button>
+      <button role="tab" class="tab" data-tab="you" aria-selected="false" data-i="tab_you">You</button>
+    </div>
+
+    <section class="tabpane" id="tab-overview">
+      <p class="desc" id="iDesc"></p>
+      <button class="btn small ghost" id="speakBtn" data-i="speak">🗣 Read aloud</button>
+      <div class="wow"><span class="wow-k" data-i="wow_k">DID YOU KNOW</span><span id="iWow"></span></div>
+      <div class="facts" id="iFacts"></div>
+      <div class="bars" id="iBars"></div>
+    </section>
+
+    <section class="tabpane" id="tab-live" hidden>
+      <div class="live-grid" id="liveGrid"></div>
+      <label class="check"><input type="checkbox" id="lightToggle" checked /> <span data-i="light_chk">Show light path from Earth</span></label>
+      <div class="live-note" id="liveNote"></div>
+    </section>
+
+    <section class="tabpane" id="tab-you" hidden>
+      <p class="desc" data-i="you_desc">Enter your birthday (or just your age in years) and your weight to see both on every world.</p>
+      <div class="you-form">
+        <label><span data-i="you_birth">Birthday</span><input type="date" id="birthInput" min="1900-01-01" max="2062-12-31" /></label>
+        <label><span data-i="you_age">Or your age (years)</span><input type="number" id="ageInput" min="0" max="120" step="0.1" placeholder="25" /></label>
+        <label><span data-i="you_weight">Weight (kg)</span><input type="number" id="weightInput" min="1" max="400" step="0.5" placeholder="70" /></label>
+      </div>
+      <div id="youOut" class="you-out"></div>
+    </section>
+  </aside>
+
+  <aside class="hud tourcard" id="tourCard" hidden>
+    <div class="kicker" data-i="tour_k">GUIDED TOUR</div>
+    <div id="tourText"></div>
+    <button class="btn small" id="tourStop" data-i="tour_stop">Stop tour</button>
+  </aside>
+
+  <footer class="hud dock">
+    <div class="dock-group time">
+      <button class="icon-btn" id="revBtn" data-i-title="ti_rev" title="Reverse time (R)" aria-pressed="false" aria-label="Reverse time">⇄</button>
+      <button class="icon-btn play" id="playBtn" data-i-title="ti_play" title="Play / pause (Space)" aria-label="Pause">Ⅱ</button>
+      <div class="rate">
+        <div class="rate-top"><label for="rateRange" data-i="time_k">TIME</label><strong id="rateLabel">1 day / sec</strong></div>
+        <input type="range" id="rateRange" min="0" max="7" step="1" value="3" />
+      </div>
+    </div>
+    <div class="dock-group toggles" role="group" aria-label="View options">
+      <button class="chip active" id="tScale" data-i-title="ti_scale" title="Distance scale (D)">Scale: Artistic</button>
+      <button class="chip active" id="tOrbits" aria-pressed="true" data-i="t_orbits" data-i-title="ti_orbits" title="Orbits (O)">Orbits</button>
+      <button class="chip active" id="tLabels" aria-pressed="true" data-i="t_labels" data-i-title="ti_labels" title="Labels (L)">Labels</button>
+      <button class="chip active" id="tTrails" aria-pressed="true" data-i="t_trails" data-i-title="ti_trails" title="Trails">Trails</button>
+      <button class="chip active" id="tBelts" aria-pressed="true" data-i="t_belts" data-i-title="ti_belts" title="Asteroid &amp; Kuiper belts">Belts</button>
+      <button class="chip" id="tTilt" data-i="t_tilt" data-i-title="ti_tilt" title="Toggle top-down / tilted view (T)">Tilt</button>
+    </div>
+    <div class="dock-group zoom">
+      <button class="icon-btn" id="zoomOut" aria-label="Zoom out" data-i-title="ti_zout" title="Zoom out (−)">−</button>
+      <button class="icon-btn" id="zoomIn" aria-label="Zoom in" data-i-title="ti_zin" title="Zoom in (+)">+</button>
+      <button class="btn small" id="fitBtn" data-i="fit" data-i-title="ti_fit" title="Show full system (0)">◎ Full system</button>
+      <button class="btn small" id="quizBtn" data-i="quiz">Quiz</button>
+    </div>
+  </footer>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <!-- Help -->
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <button class="icon-btn close" data-close aria-label="Close" data-i-title="ti_close" title="Close">×</button>
+      <div class="kicker" data-i="help_kicker">ABOUT THIS MODEL</div>
+      <h2 id="helpTitle" data-i="help_title">How it works</h2>
+      <p data-i="help_p1">Positions are computed from the Keplerian orbital elements published by NASA/JPL (valid 1800–2050; Halley's Comet uses fixed elements, so its position is approximate). Orbits are true ellipses, so planets speed up near the Sun and slow down far away.</p>
+      <p data-ih="help_p2"><strong>Artistic scale</strong> compresses distances so all worlds fit on screen. <strong>True scale</strong> uses real distances: zoom in and see how empty space is. Planet sizes are always exaggerated, and moons are drawn schematically.</p>
+      <div class="keys">
+        <div><kbd>Space</kbd> <span data-i="k_space">pause / play</span></div><div><kbd>←</kbd><kbd>→</kbd> <span data-i="k_arrows">slower / faster</span></div>
+        <div><kbd>R</kbd> <span data-i="k_r">reverse time</span></div><div><kbd>N</kbd> <span data-i="k_n">jump to now</span></div>
+        <div><kbd>1</kbd>–<kbd>9</kbd> <span data-i="k_nums">Mercury…Pluto</span></div><div><kbd>S</kbd> <kbd>H</kbd> <span data-i="k_sh">Sun · Halley</span></div>
+        <div><kbd>0</kbd> <span data-i="k_0">full system</span></div><div><kbd>+</kbd><kbd>−</kbd> <span data-i="k_zoom">zoom</span></div>
+        <div><kbd>T</kbd> <span data-i="k_t">tilt view</span></div><div><kbd>D</kbd> <span data-i="k_d">distance scale</span></div>
+        <div><kbd>O</kbd> <kbd>L</kbd> <span data-i="k_ol">orbits · labels</span></div><div><kbd>M</kbd> <span data-i="k_m">sound on/off</span></div>
+        <div data-i="k_drag">Drag: pan</div><div data-i="k_rot">Shift / right-drag: rotate</div>
+        <div data-i="k_scroll">Scroll / pinch: zoom</div><div data-i="k_click">Click: select a body</div>
+      </div>
+      <p class="small" data-i="help_p3">Sound: a drone and pad in D; each body has its own pentatonic note, and a planet chimes each time it crosses the reference direction (the vernal equinox axis). Faster time means faster chimes and a rush of air.</p>
+      <button class="btn primary wide" data-close data-i="help_back">Back to the stars</button>
+    </div>
+  </div>
+
+  <!-- Quiz -->
+  <div class="modal-backdrop" id="quizModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
+      <button class="icon-btn close" data-close aria-label="Close" data-i-title="ti_close" title="Close">×</button>
+      <div class="kicker" id="quizKicker">QUIZ</div>
+      <h2 id="quizTitle" data-i="quiz_title">Test your orbit knowledge</h2>
+      <div id="quizBody"></div>
+    </div>
+  </div>
+
+  <script src="orbits.js"></script>
+  <script src="data.js"></script>
+  <script src="i18n.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
